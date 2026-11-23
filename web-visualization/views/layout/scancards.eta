@@ -1,0 +1,22 @@
+<% for (const scan of it.scans) { %>
+  <div class="scan-card">
+    <div class="scan-preview-background" <%~ it.previewBackground(scan.id) %>>
+      <a href="scan/<%= scan.id %>/" class="scan-name"><%= scan.title %></a>
+      <span class="scan-desc"><%= scan.description %></span>
+    </div>
+
+    <div class="scan-dates">
+      <span class="relative time"><%= it.timeRelative(scan.time) %></span>
+      <span class="absolute time"><%= it.timeAbsolute(scan.time) %></span>
+      <span class="uploader">uploaded by <b><%= scan.uploader %></b></span>
+    </div>
+    <div class="scan-options">
+      <a class="scan-manage open button" href="/scan/<%= scan.id%>/">Explore <span class="akar-icon wifi"></span></a>
+        <% if (it.admin) { %>
+        <div class="button-sep"></div>
+        <a class="scan-manage manage button" href="/manage/<%= scan.id %>/edit">Edit <span class="akar-icon pencil"></span></a>
+       <% } %>
+    </div>
+    <small class="scan-id">#<%= scan.id %></small>
+  </div>
+<% } %>

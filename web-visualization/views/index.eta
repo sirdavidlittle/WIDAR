@@ -1,0 +1,25 @@
+<%
+layout("./layout/base", {
+title: "Home",
+links: [
+  ['/about',          'Who Are We?'],
+  ['/manage/upload',  'Upload A Scan', {ico:'upload', auth:true}],
+  ['/login',          'Login',         {ico:'login',  auth:false}]
+]})
+%>
+
+<% block('banner', () => { %>
+  <% if (it.admin) { %>
+      <h2>Welcome, <span class="admin-username"><%= it.username %></span></h2>
+      <small>Select a scan to explore or edit</small>
+  <% } else { %>
+      <h2>Welcome to <span class="admin-username">WiDAR</span></h2>
+      <small>Your explorative WiFi experience</small>
+  <% } %>
+<% }) %>
+
+
+<h4>WiDAR Scans</h4>
+<section class="scan-cards">
+  <%~ include("./layout/scancards", {scans: it.scans}) %>
+</section>

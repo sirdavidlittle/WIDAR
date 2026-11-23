@@ -1,0 +1,27 @@
+<%
+layout("./layout/base", {
+title: "Login"
+})
+%>
+
+<% /* TODO: postlogin path */ %>
+
+<% if (it.failed) { %>
+  <h3 class="login-failed"> Login Failed </h3>
+<% } %>
+<fieldset class="login form">
+<img src="/img/widar.jpg" width="170px">
+<legend>Administrator Login</legend>
+<form action="<%= it.destURL %>" method="POST">
+  <label class="login-item">
+    Username
+    <input required type="text" name="username" placeholder="username">
+  </label>
+  <br>
+  <label class="login-item">
+    Password
+    <input required type="password" name="password" placeholder="password">
+  </label>
+  <input type="submit">
+</form>
+</fieldset>

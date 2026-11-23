@@ -3,9 +3,10 @@ const http = require('http');
 const path = require('path');
 const TokenManager = require('./TokenManager')
 const units = require('./units.mjs');
-const injectAppLocals = require('./applocals');
+const mixins = require('./mixins');
 const multer = require('multer');
 const ScanStore = require("./ScanStore");
+const { Eta } = require('eta');
 
 const IN_PROD = process.env.NODE_ENV === 'production'
 const PORT = IN_PROD ? 80 : 8080
@@ -31,8 +32,6 @@ const scanCachePolicy  = `public, max-age=${units.HOURS(2)}, immutable`
 const app = express();
 const server = http.createServer(app);
 
-injectAppLocals(app)
-
 const scanStore = new ScanStore({
   scandir: "data/scans",
   scandata: "data/meta.json",
@@ -45,15 +44,33 @@ const tokenManager = new TokenManager({ttl: units.HOURS(6) });
 app.use((require("cors"))());
 app.use((require("cookie-parser"))());
 
-if (IN_PROD) {
-  app.enable('view cache')
-} else {
-  console.log('[EJS] view cache disabled')
-  app.disable('view cache')
+
+const eta = new Eta(
+  {
+    views: path.join(__dirname, 'views'),
+    cache: IN_PROD,
+    cacheFilepaths: IN_PROD,
+});
+
+
+function buildEtaEngine() {
+  return (path, opts, callback) => {
+    try {
+      const fileContent = eta.readFile(path);
+      Object.assign(opts, mixins)
+      const renderedTemplate = eta.renderString(fileContent, opts);
+      callback(null, renderedTemplate);
+    } catch (error) {
+      callback(error);
+    };
+  };
 }
 
-app.set('view engine', 'ejs');
+
+app.engine('eta', buildEtaEngine());
+app.set("view cache", IN_PROD);
 app.set('views', path.join(__dirname, 'views'));
+app.set("view engine", "eta");
 
 app.use(express.json());
 
@@ -177,7 +194,7 @@ app.get('/', (req, res) => {
 
   res.render('index', {
     username: username,
-    isAdmin: !!username,
+    admin: !!username,
     scans: scanStore
   })
   // main page, display scans as cards
@@ -215,7 +232,9 @@ app.get('/scan/:id/*resource.png', verifyScanRequest({
 app.get('/scan/:id', (req, res) => {
   const {id} = req.params;
   const scan = scanStore.getScanInfo(id)
-  res.render('scan', {scan})
+  const username = tokenManager.getUserByToken(req.cookies?._token)
+
+  res.render('scan', {scan, admin:!!username, username:username})
 });
 
 function registerScanRequest({name, resource}) {

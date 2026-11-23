@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+  <meta charset="utf-8">
+  <title>WIDAR :: <%= it.title || "Page" %></title>
+  <meta charset="UTF-8">
+  <link rel="icon" href="/img/favicon.ico">
+  <link rel="stylesheet" href="/css/style.css">
+  <link rel="stylesheet" href="/css/ico.css">
+
+  <%~ block("imports") %>
+
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="The Helpful handheld WiFi Radar">
+  <style>@import url('https://fonts.googleapis.com/css2?family=Quicksand:wght@600&display=swap');</style>
+  </head>
+  <body>
+    <header>
+      <div class="title">
+        <span class="banner"> <img width="80px" src="/img/widar_small.jpg" alt="WiDAR Logo"> WiDAR</span>
+        <p class="description">A Helpful handheld WiFi-Radar</p>
+      </div>
+      <nav>
+      <a href="/">Home <span class="akar-icon home"></span></a>
+
+      <% if (it.links) { %>
+        <%~ it.navLinks(it.links, it.admin) %>
+      <% } %>
+      <!---->
+
+      <% if (it.admin) { %>
+        <a href="/logout">logout <span class="akar-icon logout"></span></a>
+      <% } %>
+      </nav>
+    </header>
+
+    <div class="title-header">
+    <%~ block("banner") %>
+    </div>
+
+    <%~ block("overlay") %>
+
+    <main>
+      <!-- BEGIN CONTENT -->
+      <%~ it.body %>
+      <!-- END CONTENT -->
+    </main>
+    <footer>WIDAR ® 2026</footer>
+  </body>
+</html>

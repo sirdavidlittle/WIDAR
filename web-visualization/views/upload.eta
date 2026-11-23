@@ -1,0 +1,63 @@
+<%
+layout("./layout/base",
+{title: "Upload",
+links:[
+  ['/manage/upload',  'Upload A New Scan', {ico:'upload', auth:true}],
+]})
+%>
+
+<% block("imports", () => { %>
+<link rel="stylesheet" href="/css/upload.css">
+<% }) %>
+
+<% block("banner", () => { %>
+  <h2>Hello <span class="admin-username"><%= it.username %></span>,</h2>
+  <small>What would you like to upload today?</small>
+<% }) %>
+
+
+<fieldset class="upload form">
+    <legend>Upload A Scan</legend>
+    <form action="/manage/upload" method="POST" enctype="multipart/form-data">
+        <label class="login-item">
+            Scan Title
+            <input required type="text" name="title" placeholder="title">
+        </label>
+        <br>
+        <label class="login-item">
+            Description
+            <textarea required name="description" placeholder="lorem ipsum..."></textarea>
+        </label>
+        <hr>
+        <p>Scan Files</p>
+            <small>Upload a .ZIP file of your WiDAR scan files</small>
+        <details>
+            <summary class="example-upload">Example</summary>
+            <div class="directory">
+                <b>widar_scan.zip</b>
+            <ul>
+                <li>map.pgm</li>
+                <li>map.yaml</li>
+                <li>wifi_readings.csv</li>
+                <li>session.json</li>
+            </ul>
+            </div>
+        </details>
+        <div style="text-align: -webkit-center;">
+        <div class="upload-card" id="upload-card">
+            <p class="upload-type">Required Type: <b>.zip</b><p>
+           <div class="upload-button">
+                <input required type="file" class="upload-file" id="file" accept=".zip" name="file" aria-label="Upload file"/>
+                <label for="upload-file" id="upload-label" tabindex="0">Choose File<span class="akar-icon upload"></span>
+                </label>
+                <span class="upload-chosen" id="upload-chosen"></span>
+
+            </div>
+        </div>
+        </div>
+        <div class="upload-options">
+        <button type="submit">Upload<span class="akar-icon upload"></span></button>
+        <a class="button evil" href="/">Cancel</a>
+        </div>
+    </form>
+</fieldset>
