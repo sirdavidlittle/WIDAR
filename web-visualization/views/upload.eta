@@ -1,9 +1,7 @@
 <%
 layout("./layout/base",
-{title: "Upload",
-links:[
-  ['/manage/upload',  'Upload A New Scan', {ico:'upload', auth:true}],
-]})
+{title: "Upload"
+})
 %>
 
 <% block("imports", () => { %>

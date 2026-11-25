@@ -14,7 +14,7 @@ title: "Login"
 <legend>Administrator Login</legend>
 <form action="<%= it.destURL %>" method="POST">
   <label class="login-item">
-    Username
+    Usernames
     <input required type="text" name="username" placeholder="username">
   </label>
   <br>

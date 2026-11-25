@@ -2,7 +2,8 @@
 layout("./layout/base", {
 title: "Edit",
 links: [
-  ['/manage/upload',  'Upload A New Scan', {ico:'upload'}]
+  ['/manage/upload',  'Upload A New Scan', {ico:'upload'}],
+  [`/scan/${it.scan.id}/`,  'View This Scan']
 ]})
 %>
 

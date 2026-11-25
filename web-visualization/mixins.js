@@ -1,3 +1,6 @@
+// ETA pluggins w/ closures
+// injected into render engine, callable from global ETA context
+
 const RelativeTimeFormatter = new Intl.RelativeTimeFormat('en', { numeric: 'auto' });
 
 const AbsoluteTimeFormatter =  new Intl.DateTimeFormat("en-US", {
@@ -11,8 +14,9 @@ const AbsoluteTimeFormatter =  new Intl.DateTimeFormat("en-US", {
 
 
 const mixins = {
-// ETA mixins
-    navLinks (links, isadmin) {
+    // XML returns
+
+    navLinks(links, isadmin) {
       linkarr = new Array(links.length)
       for (const link of links) {
         let ico = undefined
@@ -31,13 +35,16 @@ const mixins = {
       return linkarr.join('')
     },
 
-    timeAbsolute (dateMS) {
-        return AbsoluteTimeFormatter.format(dateMS)
-    },
-
     previewBackground(id) {
         return `style="background-image:url(/scan/${id}/preview.png);"`
     },
+
+    // String returns
+
+    timeAbsolute(dateMS) {
+        return AbsoluteTimeFormatter.format(dateMS)
+    },
+
     timeRelative(dateMS) {
         const now = Date.now()
         const daysAgo = Math.floor((dateMS - now) / 86400000)
@@ -45,5 +52,4 @@ const mixins = {
     }
 }
 
-// injectAppLocals
 module.exports = mixins

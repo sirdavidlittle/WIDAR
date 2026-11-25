@@ -10,6 +10,7 @@ const { Eta } = require('eta');
 
 const IN_PROD = process.env.NODE_ENV === 'production'
 const PORT = IN_PROD ? 80 : 8080
+console.log("production?",IN_PROD);
 
 // Configure multer to store files in memory (as a Buffer)
 const uploadScan = multer({
@@ -47,19 +48,18 @@ app.use((require("cookie-parser"))());
 
 const eta = new Eta(
   {
-    views: path.join(__dirname, 'views'),
+    views: './views',
     cache: IN_PROD,
     cacheFilepaths: IN_PROD,
 });
 
+const viewpath = path.join(__dirname, 'views')
 
 function buildEtaEngine() {
-  return (path, opts, callback) => {
+  return (view, opts, callback) => {
     try {
-      const fileContent = eta.readFile(path);
-      Object.assign(opts, mixins)
-      const renderedTemplate = eta.renderString(fileContent, opts);
-      callback(null, renderedTemplate);
+      const content = eta.render(path.relative(viewpath, view), {...opts, ...mixins}, callback)
+      callback(null, content);
     } catch (error) {
       callback(error);
     };
@@ -67,10 +67,10 @@ function buildEtaEngine() {
 }
 
 
-app.engine('eta', buildEtaEngine());
-app.set("view cache", IN_PROD);
-app.set('views', path.join(__dirname, 'views'));
 app.set("view engine", "eta");
+app.set("view cache", IN_PROD);
+app.set('views', './views');
+app.engine('eta', buildEtaEngine());
 
 app.use(express.json());
 
@@ -87,8 +87,8 @@ app.use(express.urlencoded({ extended: true }));
 
 const cookieOptions = {
   httpOnly: true,
-  secure: IN_PROD,
-  sameSite: IN_PROD ? 'none' : 'lax',
+  secure: false,
+  sameSite: 'lax',
   path: '/'
 }
 

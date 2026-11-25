@@ -21,16 +21,14 @@
         <p class="description">A Helpful handheld WiFi-Radar</p>
       </div>
       <nav>
+      <!--BEGIN NAV-->
       <a href="/">Home <span class="akar-icon home"></span></a>
-
       <% if (it.links) { %>
         <%~ it.navLinks(it.links, it.admin) %>
-      <% } %>
-      <!---->
-
-      <% if (it.admin) { %>
+      <% } if (it.admin) { %>
         <a href="/logout">logout <span class="akar-icon logout"></span></a>
       <% } %>
+      <!--END NAV-->
       </nav>
     </header>
 
@@ -41,9 +39,9 @@
     <%~ block("overlay") %>
 
     <main>
-      <!-- BEGIN CONTENT -->
+      <!--BEGIN BODY-->
       <%~ it.body %>
-      <!-- END CONTENT -->
+      <!--END BODY-->
     </main>
     <footer>WIDAR ® 2026</footer>
   </body>

@@ -1,4 +1,6 @@
-<% layout("./layout/base", {title: "About"}) %>
+<%
+layout("./layout/base", {title: "About"})
+%>
 
 <article class="about-us">
   <img src="/img/widar.jpg" width="300px">
