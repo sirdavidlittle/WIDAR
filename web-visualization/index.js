@@ -12,6 +12,58 @@ const IN_PROD = process.env.NODE_ENV === 'production'
 const PORT = IN_PROD ? 80 : 8080
 console.log("production?",IN_PROD);
 
+const viewpath = path.join(__dirname, 'views')
+const scanCachePolicy  = `public, max-age=${units.HOURS(2)}, immutable`
+const app = express();
+
+const scanStore = new ScanStore({
+  scandir: "data/scans",
+  scandata: "data/meta.json",
+  ttl: units.HOURS(1),
+  maxscans: 20
+});
+const eta = new Eta({
+  views: './views',
+  cache: IN_PROD,
+  cacheFilepaths: IN_PROD,
+});
+const tokenManager = new TokenManager({ttl: units.HOURS(6) });
+
+function buildEtaEngine() {
+  return (view, opts, callback) => {
+    try {
+      const content = eta.render(path.relative(viewpath, view), {...opts, ...mixins}, callback)
+      callback(null, content);
+    } catch (error) {
+      callback(error);
+    };
+  };
+}
+
+
+app.set('etag','strong')
+app.use(express.static(
+    'public',
+    {maxAge: '1d', etag: true}
+));
+app.set("view engine", "eta");
+app.set("view cache", IN_PROD);
+app.set('views', './views');
+app.engine('eta', buildEtaEngine());
+app.use((require("cors"))());
+app.use((require("cookie-parser"))());
+app.use(express.json());
+app.use(express.urlencoded({ extended: true }));
+
+const cookieOptions = {
+  httpOnly: true,
+  secure: false,
+  sameSite: 'lax',
+  path: '/'
+}
+
+// UTIL FUNCTIONS
+
 // Configure multer to store files in memory (as a Buffer)
 const uploadScan = multer({
   storage: multer.memoryStorage(),
@@ -28,71 +80,6 @@ const uploadScan = multer({
   }
 });
 
-
-const scanCachePolicy  = `public, max-age=${units.HOURS(2)}, immutable`
-const app = express();
-const server = http.createServer(app);
-
-const scanStore = new ScanStore({
-  scandir: "data/scans",
-  scandata: "data/meta.json",
-  ttl: units.HOURS(1),
-  maxscans: 20
-});
-
-const tokenManager = new TokenManager({ttl: units.HOURS(6) });
-
-app.use((require("cors"))());
-app.use((require("cookie-parser"))());
-
-
-const eta = new Eta(
-  {
-    views: './views',
-    cache: IN_PROD,
-    cacheFilepaths: IN_PROD,
-});
-
-const viewpath = path.join(__dirname, 'views')
-
-function buildEtaEngine() {
-  return (view, opts, callback) => {
-    try {
-      const content = eta.render(path.relative(viewpath, view), {...opts, ...mixins}, callback)
-      callback(null, content);
-    } catch (error) {
-      callback(error);
-    };
-  };
-}
-
-
-app.set("view engine", "eta");
-app.set("view cache", IN_PROD);
-app.set('views', './views');
-app.engine('eta', buildEtaEngine());
-
-app.use(express.json());
-
-app.use(express.static(
-    'public',
-    {
-      maxAge: '1d',
-      etag: true
-    }
-));
-
-app.use(express.urlencoded({ extended: true }));
-
-
-const cookieOptions = {
-  httpOnly: true,
-  secure: false,
-  sameSite: 'lax',
-  path: '/'
-}
-
-// UTIL FUNCTIONS
 
 function replaceURLRoot(url, newRoot) {
   const query_idx = url.indexOf('?')
@@ -363,6 +350,7 @@ app.get('*a', (req, res) => {
   res.status(404).send()
 });
 
+const server = http.createServer(app);
 
 // Start Server
 server.listen(PORT, () => {

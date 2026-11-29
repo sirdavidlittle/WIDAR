@@ -1,6 +1,10 @@
 .idea
 .vscode
-node_modules/*
+node_modules
 data
 backup
 .env
+
+# tester files
+tests
+public/js/lib
