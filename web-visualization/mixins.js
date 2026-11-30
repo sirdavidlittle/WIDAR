@@ -17,7 +17,7 @@ const mixins = {
     // XML returns
 
     navLinks(links, isadmin) {
-      linkarr = new Array(links.length)
+      const linkarr = new Array(links.length)
       for (const link of links) {
         let ico = undefined
         let auth = undefined

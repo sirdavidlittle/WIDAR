@@ -2,6 +2,7 @@ const { spawn } = require('node:child_process');
 //const _ffmpeg = require('ffmpeg');
 // fuck sharp, ffmpeg is the GOAT
 const {Readable} = require('node:stream');
+const path = require("node:path")
 const csv = require('csv-parser')
 
 
@@ -24,7 +25,34 @@ function ffmpegPromiseHandler(ffmpeg, buffer, resolve, reject) {
     ffmpeg.stdin.end();
 }
 
+function asyncBufferRead(entry) {
+    return new Promise((res, rej) =>
+        entry.getDataAsync((data, err) => {
+            if (err) return rej(err);
+            res(data);
+        })
+    )
+}
+
 const converters = {
+    async EntriesToBuffers(entries, {ignoreCase, useBasename}) {
+        const bufferMap = new Map();
+        for (const entry of entries) {
+            if (!entry.isDirectory) {
+                let entryName = entry.entryName
+                if (ignoreCase) {
+                    entryName = entryName.toLowerCase()
+                }
+                if (useBasename) {
+                    entryName = path.posix.basename(entryName)
+                }
+                bufferMap.set(entryName, await asyncBufferRead(entry));
+            }
+        }
+
+        return bufferMap
+    },
+
     PGMtoPNG(buffer) {
         return new Promise((resolve, reject) => {
             // Pipe input from stdin (pipe:0) and output PNG format to stdout (pipe:1)

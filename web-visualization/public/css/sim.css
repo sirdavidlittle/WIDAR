@@ -152,7 +152,7 @@ button.sim-sim-toggle {
     transition: 100ms ease transform;
 }
 
-.sim-tray .akar-icon:active {
+.sim-tray .akar-icon:not(:disabled):active {
     transform: scale(85%);
 }
 .sim-wrapper {

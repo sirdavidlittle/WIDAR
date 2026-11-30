@@ -312,8 +312,8 @@ app.post('/manage/upload', uploadScan.single('file'), async (req, res) => {
         },
     )
   } catch (error) {
-    console.error(error)
-    return res.status(500).send(error.message)
+    console.error(error.message)
+    return res.status(500).type('text').send(error.message)
   }
 
   res.status(201).redirect(`/scan/${newID}/#new`)

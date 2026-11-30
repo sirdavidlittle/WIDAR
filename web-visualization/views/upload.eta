@@ -16,7 +16,7 @@ layout("./layout/base",
 
 <fieldset class="upload form">
     <legend>Upload A Scan</legend>
-    <form action="/manage/upload" method="POST" enctype="multipart/form-data">
+    <form action="/manage/upload" id="upload_form" method="POST" enctype="multipart/form-data">
         <label class="login-item">
             Scan Title
             <input required type="text" name="title" placeholder="title">
@@ -29,7 +29,7 @@ layout("./layout/base",
         <hr>
         <p>Scan Files</p>
             <small>Upload a .ZIP file of your WiDAR scan files</small>
-        <details>
+        <details open>
             <summary class="example-upload">Example</summary>
             <div class="directory">
                 <b>widar_scan.zip</b>
@@ -59,3 +59,66 @@ layout("./layout/base",
         </div>
     </form>
 </fieldset>
+
+<noscript>
+    <!-- Disable CSS for custom uploader, since it uses JS -->
+    <style>
+        .upload-card {
+            aspect-ratio: unset!important;
+            cursor:default;
+        }
+        .upload-button label {
+            display: none;
+        }
+        .upload-file {
+            position: relative!important;
+            width: fit-content!important;
+            height: fit-content!important;
+            opacity: 1!important;
+            z-index: 100!important;
+        }
+    </style>
+</noscript>
+<script>
+    /* Custom file uploader, couresy of quackit.com */
+    const customFileInput = document.getElementById('file');
+    const fileChosenDisplay = document.getElementById('upload-chosen');
+    const fileUploadLabel = document.getElementById('upload-label');
+
+    document.getElementById('upload-card').addEventListener('click',
+        () => {
+            fileChosenDisplay.textContent = '...';
+            customFileInput.click()
+        }
+    );
+
+
+    if (customFileInput && fileChosenDisplay && fileUploadLabel) {
+        // Update display text when a file is chosen
+        customFileInput.addEventListener('change', function(){
+            fileChosenDisplay.textContent = this.files.length > 0 ? this.files[0].name : 'No file selected';
+        });
+
+        // Add keyboard accessibility: allow 'Enter' or 'Space' to trigger the file input
+        fileUploadLabel.addEventListener('keydown', function(e) {
+            if (e.key === 'Enter' || e.key === ' ') {
+                e.preventDefault(); // Prevent default button behavior
+                customFileInput.click(); // Programmatically click the hidden file input
+            }
+        });
+    }
+</script>
+<script>
+// TODO: use XMLhttps to submit form & report submission errors without a redirect
+// currently using default form submission behavor (no-JS)
+
+
+/*
+const upload = document.getElementById('upload_form');
+upload.onsubmit = (e) => {
+    e.preventDefault();
+    console.log(e)
+}
+*/
+</script>
+

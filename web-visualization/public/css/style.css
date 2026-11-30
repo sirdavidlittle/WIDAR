@@ -19,6 +19,7 @@ body,html {
 /* --- Reset & Variables --- */
 :root {
     /* Color Palette */
+    --accent-disabled:#716a6a;
     --color-seperator:#565656;
     --bg-color: #161616;          /* Very dark background */
     --bg-color-alt: #222222;      /* Slightly lighter background for cards/sections */
@@ -342,7 +343,11 @@ button, input[type="submit"], .button {
     margin: 1.25em;
 }
 
-button:hover, .button, input[type="submit"]:hover {
+button:disabled {
+    background-color: var(--accent-disabled)!important;
+}
+
+button:hover:not(:disabled), .button:not(:disabled), input[type="submit"]:hover {
     background-color: var(--accent-hover);
 }
 

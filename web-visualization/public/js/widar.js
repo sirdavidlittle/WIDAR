@@ -11,6 +11,9 @@ import {
     TextStyle,
 } from 'https://cdn.jsdelivr.net/npm/pixi.js@8.23.0/dist/pixi.min.mjs';
 
+// local mirror: "/js/lib/pixi.min.mjs"
+
+const frame = document.getElementById('sim_frame');
 const erorrBanner = document.getElementById('sim_error');
 const overlay = document.getElementById('sim_overlay');
 const viewport = document.getElementById('sim_wrapper');
@@ -205,7 +208,6 @@ let heatmapTexture = null
 
 
 async function data_init() {
-    //debugger
     const wifiJson= await fetch('data/readings')
     const wifiData = await wifiJson.json()
     const indexMap = wifiData.indexMap
@@ -397,6 +399,8 @@ async function graphics_init() {
             fill: '#F0F0F0',
         },
     });
+
+    window._app = app
 
     // 3. Position and add to stage
     basicText.x = 14;
@@ -642,42 +646,49 @@ function applyWifiFilter(filterValue = 'ALL') {
     applyHeatmapDataset(heatPoints)
 }
 
-window.take_snapshot = function() {
-    const canvas = viewport.querySelector('canvas')
-    if (!canvas) {
-        displayError('WiDAR not loaded')
-        return
+window.take_snapshot = async function() {
+    try {
+        await app.renderer.extract.download({
+            target: app.stage,
+            filename: 'widar.png'
+        });
+    } catch (e) {
+        console.error(e);
     }
-
-    canvas.toBlob((blob) => {
-        if (!blob) return;
-
-        const url = URL.createObjectURL(blob);
-        const link = document.createElement("a");
-
-        link.href = url;
-        link.download = 'widar.png';
-        link.click();
-
-        URL.revokeObjectURL(url);
-    }, "image/png");
 }
 
-window.set_fullscreen = function(fullscreen) {
+function pixiMixins() {
+    app.originalResize = app.resize // required: 'this' is app
+    app.resize = ()=> {
+        app.originalResize(); // blocking call
+        // apply adjustments after pixi frame resizes
+        render()
+        reset(true)
+    }
+}
+
+window.set_fullscreen = async function(fullscreen, alreadyRequested) {
     if (fullscreen) {
         viewport.style.width = '100%';
         viewport.style.height = '100%';
+        if (!alreadyRequested) {
+            await frame.requestFullscreen()
+        }
     } else {
-        viewport.style.width = config.smallscreenWidth+'px'
-        viewport.style.height = config.smallscreenHeight+'px'
+        viewport.style.width = config.smallscreenWidth + 'px'
+        viewport.style.height = config.smallscreenHeight + 'px'
+        if (!alreadyRequested) {
+            await document.exitFullscreen()
+        }
     }
-    setTimeout(() => {
-        reset(true)
-        render()
-    }, 150)
-}
 
+    // See init
+}
 
 // ////////////
 keyNavigator.clearMovement()
-init()
+
+
+// intercept pixi library
+init().then(pixiMixins)
+

@@ -27,7 +27,9 @@ summary.example-upload {
 
 .upload-file {
     width: 1px;
+    cursor: pointer;
     height: 1px;
+    font-size: 1em;
     opacity: 0;
     overflow: hidden;
     position: absolute;

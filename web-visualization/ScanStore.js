@@ -81,48 +81,126 @@ class ScanStore {
     }
 
     static EXPECTED_SCAN_FILES = ['map.pgm', 'map.yaml', 'wifi_readings.csv', 'session.json']
-
     static RETAINED_SCAN_FILES = ['preview.png', 'map.png', 'map.yaml', 'session.json', 'readings.json']
 
-    async processScan({archive, title, description, username}) {
-        const files = new AdmZip(archive).getEntries();
+    findUploadedScanEntries(scanZip) {
+        let files = scanZip.getEntries();
 
-        const scanFileBuffers = new Map();
 
-        files.forEach((entry) => {
-            if (!entry.isDirectory) {
-                scanFileBuffers.set(entry.entryName, entry.getData());
+        const filesByDir = new Map();
+
+        /*
+          * recursively check every directory for any EXPECTED_SCAN_FILES
+          * currently, only root dir is checked, but some OSes zip files with subfolders
+          * ignore .MACOS directory
+          * DO NOT buffer & cache files not found in EXPECTED_SCAN_FILES
+          * */
+
+        for (const entry of files) {
+            // Skip directory entries and macOS metadata folders
+            if (entry.isDirectory || entry.entryName.startsWith('__MACOSX/')) {
+                continue;
             }
-        });
 
-        for (const expectedFile of ScanStore.EXPECTED_SCAN_FILES) {
-            if (!scanFileBuffers.has(expectedFile)) {
-                throw new Error(`missing required file '${expectedFile}'`)
+            // path.posix ensures '/' separators are handled consistently across Windows/Linux/macOS
+            const dir = path.posix.dirname(entry.entryName);
+            const fileName = path.posix.basename(entry.entryName);
+
+            if (!filesByDir.has(dir)) {
+                filesByDir.set(dir, new Set());
+            }
+            filesByDir.get(dir).add(fileName.toLowerCase());
+        }
+
+        // Find the first directory that contains every expected file
+        let validScanDir = null;
+        const expectedTotal = ScanStore.EXPECTED_SCAN_FILES.length
+        let mostMatches = 0;
+        let mostMatchedDir = null
+        for (const [dir, fileSet] of filesByDir.entries()) {
+            let matches = 0;
+            for (const expected of ScanStore.EXPECTED_SCAN_FILES) {
+                if (fileSet.has(expected)) {
+                    matches++
+                }
+            }
+
+            if (matches === expectedTotal) {
+                validScanDir = dir; // Will be '.' if in root, or 'folder/subfolder' if nested
+                break;
+            } else if (matches > mostMatches) {
+                mostMatches = matches;
+                mostMatchedDir = dir;
             }
         }
 
-        const scanID = this.generateNextID()
+        if (!validScanDir) {
+            const requiredFiles = new Set(ScanStore.EXPECTED_SCAN_FILES)
+            let errorMessage;
+            if (mostMatchedDir) {
 
+                const foundFiles = new Set()
+                for (const file of filesByDir.get(mostMatchedDir)) {
+                    foundFiles.add(path.posix.basename(file).toLowerCase())
+                }
+
+                const missingFiles = requiredFiles.difference(foundFiles)
+
+                errorMessage = `Failed to Build Scan\n\nERROR missing critical files (${mostMatches}/${expectedTotal})\n You Provided:\n\t* ${[...foundFiles].join("\n\t* ")} \n Still Missing: \n\t* ${[...missingFiles].join("\n\t* ")}`
+            } else {
+                errorMessage = `Failed to Build Scan\n\nERROR no files found\n Expected: \n\t* ${[...requiredFiles].join("\n\t* ")}`
+            }
+
+            throw new Error(errorMessage);
+        }
+
+        return files
+            .filter(entry =>
+                !entry.isDirectory &&
+                path.posix.dirname(entry.entryName) === validScanDir &&
+                ScanStore.EXPECTED_SCAN_FILES.includes(path.posix.basename(entry.entryName).toLowerCase())
+            )
+    }
+
+    async processScan({archive, title, description, username}) {
+        let scanZip;
+        // Map each directory path to a Set of filenames directly inside it
+        try {
+            scanZip = new AdmZip(archive)
+        } catch (e) {
+            throw new Error("Uploaded zip is malformed, try a different archive program (https://www.7-zip.org)")
+        }
+
+        const scanEntries = this.findUploadedScanEntries(scanZip);
+
+        const scanBuffers = await converter.EntriesToBuffers(
+            scanEntries,
+            {useBasename: true, ignoreCase: true}
+        );
+        // zip not needed once buffers loaded in ram
+        scanZip = null;
+
+        const scanID = this.generateNextID()
         const currentScanDir = path.join(this.scandir, scanID)
         await asyncfs.mkdir(currentScanDir);
 
         try {
             // convert to PNG and save buffer
 
-            const PGMBuffer = scanFileBuffers.get('map.pgm');
+            const PGMBuffer = scanBuffers.get('map.pgm');
             const PNGBuffer = await converter.PGMtoPNG(PGMBuffer)
             const PNGPreviewBuffer = await converter.PNGtoPreview(
                 PNGBuffer,
                 {ratio: 0.45, size: 360}
             )
-            scanFileBuffers.set('map.png', PNGBuffer)
-            scanFileBuffers.set('preview.png', PNGPreviewBuffer)
+            scanBuffers.set('map.png', PNGBuffer)
+            scanBuffers.set('preview.png', PNGPreviewBuffer)
 
             // convert CSV to JSON
 
-            const CSVReadings = scanFileBuffers.get('wifi_readings.csv')
+            const CSVReadings = scanBuffers.get('wifi_readings.csv')
             const JSONReadings = await converter.CSVtoObjectArray(CSVReadings);
-            scanFileBuffers.set('readings.json', JSON.stringify(JSONReadings));
+            scanBuffers.set('readings.json', JSON.stringify(JSONReadings));
 
 
             // save new files
@@ -130,7 +208,7 @@ class ScanStore {
 
             for (const retainedFile of ScanStore.RETAINED_SCAN_FILES) {
                 const filePath = path.join(currentScanDir, retainedFile);
-                const fileData = scanFileBuffers.get(retainedFile);
+                const fileData = scanBuffers.get(retainedFile);
                 await asyncfs.writeFile(filePath, fileData);
             }
 
@@ -142,7 +220,7 @@ class ScanStore {
             await this.removeScanFromDisk(scanID);
             throw e;
         } finally {
-            for (const buffer of scanFileBuffers.values()) {
+            for (const buffer of scanBuffers.values()) {
                 buffer.dispose?.()
             }
         }

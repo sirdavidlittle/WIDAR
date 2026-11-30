@@ -10,6 +10,7 @@ links: [
 <link rel="stylesheet" href="/css/sim.css">
 <% }) %>
 
+
 <section class="widar-area">
     <div class="widar-info">
         <p class="widar-title"> <%= it.scan.title %></p>
@@ -25,6 +26,9 @@ links: [
         </div>
     </div>
     <div class="sim-area">
+        <noscript>
+        <h2>Bro it's 2026 what are we doing? please enable "javascript" in your browser settings.</h2>
+        </noscript>
         <div class="sim-main" id="sim_frame">
             <div class="sim-tray">
                 <button class="akar-icon fullscreen" id="fullscreen_request" onclick="sim_toggle_fullscreen(this)"
@@ -65,8 +69,8 @@ links: [
     </div>
 </section>
 
-
 <script defer src="https://cdnjs.cloudflare.com/ajax/libs/heatmap.js/2.0.1/heatmap.js"></script>
+<!-- local mirror: "/js/lib/heatmap.min.js" -->
 <script defer type="module" src="/js/widar.js"></script>
 <script>
     const fullscreenBtn = document.getElementById('fullscreen_request');
@@ -76,36 +80,48 @@ links: [
     const sim_frame = document.getElementById('sim_frame');
     const rotationValue = document.getElementById('rotation_input');
     window.rotatorDragging = false
+    let fullscreenMutex = false
+    let fullscreenListenerBlock = false
 
     document.addEventListener('fullscreenchange', () => {
-        if (!document.fullscreenElement) {
-            sim_exit_fullscreen()
+        if (!document.fullscreenElement && !fullscreenMutex) {
+            sim_toggle_fullscreen(null);
         }
     })
 
-    function sim_exit_fullscreen() {
-        sim_frame.classList.remove('fullscreen')
-        fullscreenBtn.classList.replace('smallscreen', 'fullscreen');
+    async function sim_toggle_fullscreen(callee) {
+        // events prop from builtin fullscreenchange or fullscreen button
 
-        if (window.set_fullscreen) {
-            set_fullscreen(false);
+        // locked potentally-blocking function
+
+        if (fullscreenMutex) return;
+        fullscreenMutex = true;
+
+        let isFullScreen;
+
+        if (callee) {
+           callee.disabled = true;
         }
-    }
 
-
-    function sim_toggle_fullscreen() {
-        if (document.fullscreenElement) {
-            document.exitFullscreen()
-            sim_exit_fullscreen()
+        if (document.fullscreenElement || !callee) {
+            isFullScreen = false;
+            sim_frame.classList.remove('fullscreen')
+            fullscreenBtn.classList.replace('smallscreen', 'fullscreen');
         } else {
-            sim_frame.requestFullscreen();
+            isFullScreen = true;
             sim_frame.classList.add('fullscreen')
             fullscreenBtn.classList.replace('fullscreen', 'smallscreen');
         }
+
         if (window.set_fullscreen) {
-            set_fullscreen(true);
+            await set_fullscreen(isFullScreen, !callee);
+        }
+        fullscreenMutex = false
+        if (callee) {
+           callee.disabled = null;
         }
     }
+
 
     let labelsOn = true
 
@@ -122,8 +138,9 @@ links: [
     }
 
     function sim_save_canvas() {
+        this.disabled = true
         if (window.take_snapshot) {
-            take_snapshot()
+            take_snapshot().then(() => this.disabled = null)
         }
     }
 
@@ -186,6 +203,5 @@ links: [
         const rotationRad = rotationDeg * (Math.PI / 180)
         sim_change_rotation(rotationRad, rotationDeg);
     });
-
-
 </script>
+
