@@ -1,14 +1,14 @@
 import {
-    Text,
-    BlurFilter,
     Application,
     Assets,
-    Graphics,
-    Container,
-    Sprite,
-    Texture,
+    BlurFilter,
     CanvasTextMetrics,
+    Container,
+    Graphics,
+    Sprite,
+    Text,
     TextStyle,
+    Texture,
 } from 'https://cdn.jsdelivr.net/npm/pixi.js@8.23.0/dist/pixi.min.mjs';
 
 // local mirror: "/js/lib/pixi.min.mjs"
@@ -18,43 +18,39 @@ const erorrBanner = document.getElementById('sim_error');
 const overlay = document.getElementById('sim_overlay');
 const viewport = document.getElementById('sim_wrapper');
 
-const {PI, sin, cos, floor, max, sqrt, min} = Math
+const {PI,E, sin, cos, floor, max, min} = Math
 
-const clamp = (lbound, value, hbound) => {
-    return min(max(value, lbound), hbound);
-}
+const clamp = (val, min, max) => (val < min ? min : val > max ? max : val);
+const normclamp = (val) => (val < 0 ? 0 : val > 1 ? 1 : val);
 
-///
 
 const config = {
     maxOpacity: .65,
     showLabels: true,
+    labelsUseRssi: false,
     mapSize: 2048,
     originX: 1024,           // center point of SLAM map
     originY: 1024,           // points are relative to center
     pixelsPerMeter: 40,      // from SLAM scan 
     invertY: true,           // SLAM inverts y-axis
     invertX: false,
+    radiusMultiplier: .25,
+    radiusBaseline: 20,
     smallscreenWidth:800,
     smallscreenHeight:600,
-    rssiMin: -95,            // dBm floor
-    rssiMax: -30,            // dBm ceiling
-    rssiRadiusMax: 45,
-    rssiGradient: [
+    strengthGradient: [
         0xFF0000, // Very bad - Red
-        0xFF4500, // Bad - Orange red
         0xFFA500, // Weak - Orange
         0xFFFF00, // Fair - Yellow
-        0x7CFC00, // Good - Lime
+        0x71E114, // lime - okish
         0x049804, // Excellent - Green
     ],
-    rssiRadiusMin: 20,
     mapBlurEnabled: true,
     mapBlurPasses: 4,
     mapBlurStrength: .5,
     heatBlur: 0.6,           // blur of heatmap
     background: '#7A7A7A',   // background of texture
-    rssiStyle: new TextStyle({
+    strengthLabelStyle: new TextStyle({
         fontFamily: 'arial',
         fontWeight: 'bold',
         fontSize: 16,
@@ -79,7 +75,7 @@ const camera = {
     scale: 1
 }
 
-config.rssiGradient = config.rssiGradient.map(c =>
+config.strengthGradient = config.strengthGradient.map(c =>
 { return {
     r: (c & 0xFF0000) >> 16,
     g: (c & 0xFF00) >> 8,
@@ -177,13 +173,16 @@ const keyNavigator = {
     }
 }
 
-window.set_label_visbility = function(visible) {
-    config.showLabels = visible
-    textContainer.visible = visible
+window.set_label_unit = function(unit) {
+    console.log(unit)
+    config.labelsUseRssi = (unit === 'rssi')
+    applyWifiFilter(wifi.currentFilter)
     render()
 }
 
 window.reset = function (updateDOM) {
+    textContainer.children.forEach(child => child.rotation = 0)
+
     camera.rotation = 0
     const fitScale = min(
         mapCanvas.width / mapCanvas.width,
@@ -219,23 +218,36 @@ async function data_init() {
 
     const ssidGroup = document.getElementById('wifi_ssid');
 
-    const uniqueSsids = new Set();
+    const uniqueSsids = new Map();
     const uniqueBssids = new Map(); // bssid -> { ssid, band }
 
     for (const row of readings) {
-        const ssid = row[indexMap.ssid] || '<Hidden>';
+        const ssid = row[indexMap.ssid];
+        const rssi = Number(row[indexMap.rssi_mean]);
         const bssid = row[indexMap.bssid];
         const band = row[indexMap.band];
-        uniqueSsids.add(ssid);
+
+        if (ssid) {
+            if (!uniqueSsids.has(ssid)) {
+                uniqueSsids.set(ssid, {rssiSum: rssi, count: 1});
+            } else {
+                const group = uniqueSsids.get(ssid)
+                group.count++
+                group.rssiSum += rssi
+            }
+        }
+
         if (!uniqueBssids.has(bssid)) {
             uniqueBssids.set(bssid, {ssid, band});
         }
     }
 
-
-    [...uniqueSsids].sort().forEach(ssid => {
-        ssidGroup.appendChild(new Option(`SSID: ${ssid}`, `ssid:${ssid}`));
-    });
+    [...uniqueSsids.entries()]
+        .map(([ssid, {rssiSum, count}]) => ({ssid, score: rssiSum/count}))
+        .sort((a,b) => b.score - a.score)
+        .forEach(({ssid}) => {
+            ssidGroup.appendChild(new Option(ssid, `ssid:${ssid}`));
+        });
 
     const bssidGroup = document.getElementById('wifi_bssid');
 
@@ -400,8 +412,6 @@ async function graphics_init() {
         },
     });
 
-    window._app = app
-
     // 3. Position and add to stage
     basicText.x = 14;
     sceneContainer.addChild(basicText);
@@ -417,18 +427,14 @@ async function graphics_init() {
     viewport.style.background = config.background;
 }
 
-function displayError(message) {
-    erorrBanner.textContent = message;
-    erorrBanner.classList.remove('hidden');
-}
-
 async function init() {
     const try_load = async(fn, err_message)=> {
         try {
             await fn();
         } catch (err) {
             console.error(err)
-            displayError(err_message);
+            erorrBanner.textContent = err.message;
+            erorrBanner.classList.remove('hidden');
             throw err;
         }
     }
@@ -445,10 +451,10 @@ async function init() {
 }
 
 function applyHeatmapDataset(dataPoints) {
-    console.log('applied heatmap')
+    console.log('applied heatmap', dataPoints.length)
 
     heatmap.setData({
-        max: config.rssiMax - config.rssiMin, // shift rssi index to positive
+        max: 100,
         min: 0,
         data: dataPoints,
     });
@@ -486,23 +492,17 @@ window.set_rotation = function (rotation) {
     render();
 };
 
-function rssiRadius(rssi) {
-    // rssi is non-linear, so map to non-linear radius
-    // See: https://www.desmos.com/calculator/gwpsiffiex
-    const prssi = rssi - config.rssiMin;
-    const nrssi = sqrt(60 * prssi) - prssi * 0.25;
-    return clamp(config.rssiRadiusMin, nrssi, config.rssiRadiusMax)
-}
 
-function addRssiLabel(rssi, x, y) {
+function addStrengthLabel(linrssi, rssi, x, y) {
     if (!config.showLabels) return
-
-    const {text, color} = rssiDisplay(rssi)
+    
+    const text = (config.labelsUseRssi ? rssi : linrssi).toFixed(1)
+    const color =  getStrengthColor(linrssi)
 
 
     const label = new Text({
         text: text,
-        style: config.rssiStyle,
+        style: config.strengthLabelStyle,
         roundPixels: true
     })
 
@@ -510,7 +510,7 @@ function addRssiLabel(rssi, x, y) {
 
     label.resolution = 3;
 
-    const metrics = CanvasTextMetrics.measureText(text, config.rssiStyle)
+    const metrics = CanvasTextMetrics.measureText(text, config.strengthLabelStyle)
 
     const container = new Container();
 
@@ -533,51 +533,56 @@ function addRssiLabel(rssi, x, y) {
     textContainer.addChild(container)
 }
 
-function rssiColor(rssi, gradient = config.rssiGradient) {
+function getStrengthColor(linrssi, gradient = config.strengthGradient) {
     // Clamp percentage between 0 and 100
-
+    const linrssiNorm = normclamp(linrssi / 100)
     // Handle edge cases
-    if (rssi <= 0) return gradient[0].value;
-    if (rssi >= 1) return gradient[gradient.length - 1].value;
+    if (linrssiNorm == 0) return gradient[0].value;
+    if (linrssiNorm == 1) return gradient[gradient.length - 1].value;
 
-    // Determine which two color stops the percentage falls between
-    const value = rssi * gradient.length
+    const value = linrssiNorm * gradient.length
     const index = floor(value);
-    const intermediate = value - index; // Local percentage between the two stops (0 to 1)
+    const intermediate = value - index; // point between colors
 
     const c1 = gradient[index]
     const c2 = gradient[min(gradient.length - 1, index + 1)]
 
-    // Linearly interpolate each RGB channel
     const r = floor(c1.r + (c2.r - c1.r) * intermediate);
     const g = floor(c1.g + (c2.g - c1.g) * intermediate);
     const b = floor(c1.b + (c2.b - c1.b) * intermediate);
 
-    return (r << 16) | (g << 8) | b
+    const color = (r << 16) | (g << 8) | b
+
+    // const css = `color:#${color.toString(16).padStart(6, '0')};`
+    // console.log(`${linrssi} %c${linrssiNorm}`, css)
+
+    return color
 }
 
 
-function rssiDisplay(rssi) {
-    let x =  (rssi - config.rssiMin) / 65
-    return {
-        text: Math.round(x * 100).toFixed(1),
-        color : rssiColor(x)
-    }
+function linearizeRSSI(rssi) {
+    // 100 / (1 + e ^ (k * rssi - rssi_midpoint) 
+    const decay = 0.2
+    const midpoint = -60
+    return 100 / (1 + E ** (-decay * (rssi - midpoint)))
 }
 
 function normalizeCoordinate(x, y, rssi) {
     const ny = y * config.pixelsPerMeter + config.originY
     const nx = x * config.pixelsPerMeter + config.originX
+    const linrssi = linearizeRSSI(rssi)
 
     return {
         x: config.invertX ? config.mapSize - nx : nx,
         y: config.invertY ? config.mapSize - ny : ny,
-        value: rssi - config.rssiMin, // (-95,-30) -> (0, 65)
-        radius: rssiRadius(rssi)
+        value: clamp(10, linrssi, 100),
+        linrssi
+        //radius: linrssi * config.radiusMultiplier + config.radiusBaseline
     }
 }
 
 function applyWifiFilter(filterValue = 'ALL') {
+    wifi.currentFilter = filterValue
     let heatPoints = [];
 
     textContainer.removeChildren();
@@ -610,7 +615,7 @@ function applyWifiFilter(filterValue = 'ALL') {
                 pt.rssi
             )
             heatPoints.push(p)
-            addRssiLabel(pt.rssi, p.x, p.y)
+            addStrengthLabel(p.linrssi, pt.rssi, p.x, p.y)
         }
 
     } else {
@@ -621,7 +626,7 @@ function applyWifiFilter(filterValue = 'ALL') {
             }
 
             if (filterValue.startsWith('ssid:')) {
-                return (row[indexMap.ssid] || '<Hidden>') ===
+                return (row[indexMap.ssid]) ===
                     filterValue.slice(5);
             }
 
@@ -638,7 +643,8 @@ function applyWifiFilter(filterValue = 'ALL') {
                 py,
                 rssi
             );
-            addRssiLabel(rssi, p.x, p.y)
+            addStrengthLabel(p.linrssi, rssi, p.x, p.y)
+
             return p
         });
     }

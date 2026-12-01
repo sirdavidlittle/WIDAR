@@ -49,7 +49,7 @@ links: [
                             <optgroup label="By MAC Address" id="wifi_bssid"></optgroup>
                         </select>
                         <button class="sim sim-reset" onclick="sim_reset_position()">Reset View</button>
-                        <button class="sim sim-toggle" onclick="sim_toggle_labels(this)">Hide Labels</button>
+                        <button class="sim sim-toggle" onclick="sim_toggle_label_mode(this)">Show RSSI</button>
                     </div>
                     <div class="rotation sim-overlay-item">
                         <div class="rotation-circle" id="rotation_circle">
@@ -123,18 +123,18 @@ links: [
     }
 
 
-    let labelsOn = true
+    let labelsUseRssi = true
 
     function sim_toggle_settings() {
         overlay.classList.toggle('hidden');
     }
 
-    function sim_toggle_labels(e) {
-        e.textContent = (labelsOn ? 'Show Labels' : 'Hide Labels')
-        labelsOn = !labelsOn
-        if (window.set_label_visbility) {
-            set_label_visbility(labelsOn)
+    function sim_toggle_label_mode(e) {
+        e.textContent = (labelsUseRssi ? 'Show Score' : 'Show RSSI')
+        if (window.set_label_unit) {
+            set_label_unit(labelsUseRssi ? 'rssi' : 'percent')
         }
+        labelsUseRssi = !labelsUseRssi
     }
 
     function sim_save_canvas() {

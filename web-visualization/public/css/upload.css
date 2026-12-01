@@ -106,3 +106,123 @@ dialog::backdrop {
 body:has(dialog[open]) {
     overflow: hidden;
 }
+
+
+/* Base banner */
+#banner {
+    width: 100%;
+    margin: 16px 0;
+    font-family: Arial, sans-serif;
+}
+
+.status-banner {
+    padding: 20px 24px;
+    border-radius: 8px;
+    border: 1px solid;
+    border-left: 5px solid;
+    background: #1e1e24;
+    color: #e4e4e7;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.25);
+    line-height: 1.6;
+}
+
+/* Error variant */
+.failure.status-banner {
+    background: #251b20;
+    border-color: #69333d;
+    border-left-color: #ef4444;
+    color: #fca5a5;
+}
+
+.error-cause {
+    display: block;
+    font-size: 17px;
+    font-weight: 700;
+    color: #f87171;
+    margin-bottom: 16px;
+}
+
+.failure.status-banner p {
+    font-size: 14px;
+    font-weight: 600;
+    color: #d4d4d8;
+    margin: 14px 0 8px;
+}
+
+.error-list {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.error-list li {
+    background: #30252b;
+    border: 1px solid #59343d;
+    border-radius: 5px;
+    padding: 7px 12px;
+    font-family: monospace;
+    font-size: 13px;
+    color: #fecaca;
+}
+
+.error-list li::before {
+    content: "📄 ";
+}
+
+/* Highlight missing files */
+.failure.status-banner .error-list:last-of-type li {
+    background: #451f28;
+    border-color: #a33b4b;
+    color: #fca5a5;
+    font-weight: 600;
+}
+
+/* Success variant */
+.success.status-banner {
+    background: #172720;
+    border-color: #285c43;
+    border-left-color: #22c55e;
+    color: #bbf7d0;
+    font-size: 15px;
+    font-weight: 600;
+}
+
+.success.status-banner a {
+    display: inline-block;
+    margin-top: 8px;
+    color: #4ade80;
+    font-weight: 700;
+    transition: color 0.2s ease;
+}
+
+.success.status-banner a:hover {
+    color: #86efac;
+    text-decoration: underline;
+}
+
+.success.status-banner a:focus-visible {
+    outline: 2px solid #4ade80;
+    outline-offset: 4px;
+    border-radius: 2px;
+}
+
+/* Mobile responsiveness */
+@media (max-width: 600px) {
+    .status-banner {
+        padding: 16px;
+    }
+
+    .error-list {
+        flex-direction: column;
+    }
+
+    .error-list li {
+        width: fit-content;
+        max-width: 100%;
+        overflow-wrap: anywhere;
+    }
+}
+

@@ -17,7 +17,7 @@
   <body>
     <header>
       <div class="title">
-        <span class="banner"> <img width="80px" src="/img/widar_small.jpg" alt="WiDAR Logo"> WiDAR</span>
+        <span class="banner widar"> <img width="80px" src="/img/widar_small.jpg" alt="WiDAR Logo"> WiDAR</span>
         <p class="description">A Helpful handheld WiFi-Radar</p>
       </div>
       <nav>

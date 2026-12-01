@@ -7,6 +7,7 @@ const mixins = require('./mixins');
 const multer = require('multer');
 const ScanStore = require("./ScanStore");
 const { Eta } = require('eta');
+const {ScanException, ScanSuccessMessage} = require("./ScanStatus");
 
 const IN_PROD = process.env.NODE_ENV === 'production'
 const PORT = IN_PROD ? 80 : 8080
@@ -312,11 +313,12 @@ app.post('/manage/upload', uploadScan.single('file'), async (req, res) => {
         },
     )
   } catch (error) {
-    console.error(error.message)
-    return res.status(500).type('text').send(error.message)
+    console.error(error.cause)
+    const message = error instanceof ScanException ? error.html : error.message;
+    return res.status(422).send(message)
   }
-
-  res.status(201).redirect(`/scan/${newID}/#new`)
+  // shitty antipattern where ScanException generates the sucess message
+  res.status(201).send(ScanSuccessMessage(newID))
 });
 
 

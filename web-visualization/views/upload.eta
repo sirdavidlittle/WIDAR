@@ -6,6 +6,7 @@ layout("./layout/base",
 
 <% block("imports", () => { %>
 <link rel="stylesheet" href="/css/upload.css">
+<script src="https://cdn.jsdelivr.net/npm/htmx.org@2.0.11/dist/htmx.min.js" crossorigin="anonymous"></script>
 <% }) %>
 
 <% block("banner", () => { %>
@@ -13,10 +14,17 @@ layout("./layout/base",
   <small>What would you like to upload today?</small>
 <% }) %>
 
+<div id="banner"></div>
 
 <fieldset class="upload form">
     <legend>Upload A Scan</legend>
-    <form action="/manage/upload" id="upload_form" method="POST" enctype="multipart/form-data">
+    <form
+        hx-post="/manage/upload"
+        hx-on::after-request="if(event.detail.xhr.status < 400) {this.reset()}"
+        hx-target="#banner"
+        action="/manage/upload"
+        method="POST"
+        enctype="multipart/form-data">
         <label class="login-item">
             Scan Title
             <input required type="text" name="title" placeholder="title">
@@ -59,28 +67,27 @@ layout("./layout/base",
         </div>
     </form>
 </fieldset>
-
-<noscript>
-    <!-- Disable CSS for custom uploader, since it uses JS -->
-    <style>
-        .upload-card {
-            aspect-ratio: unset!important;
-            cursor:default;
-        }
-        .upload-button label {
-            display: none;
-        }
-        .upload-file {
-            position: relative!important;
-            width: fit-content!important;
-            height: fit-content!important;
-            opacity: 1!important;
-            z-index: 100!important;
-        }
-    </style>
-</noscript>
+<!-- Disable CSS for custom uploader, since it uses JS -->
+<style id="fallback_style">
+    .upload-card {
+        aspect-ratio: unset!important;
+        cursor:default;
+    }
+    .upload-button label {
+        display: none;
+    }
+    .upload-file {
+        position: relative!important;
+        width: fit-content!important;
+        height: fit-content!important;
+        opacity: 1!important;
+        z-index: 100!important;
+    }
+</style>
 <script>
     /* Custom file uploader, couresy of quackit.com */
+    document.getElementById("fallback_style").remove();
+
     const customFileInput = document.getElementById('file');
     const fileChosenDisplay = document.getElementById('upload-chosen');
     const fileUploadLabel = document.getElementById('upload-label');
@@ -91,7 +98,6 @@ layout("./layout/base",
             customFileInput.click()
         }
     );
-
 
     if (customFileInput && fileChosenDisplay && fileUploadLabel) {
         // Update display text when a file is chosen
@@ -109,16 +115,8 @@ layout("./layout/base",
     }
 </script>
 <script>
-// TODO: use XMLhttps to submit form & report submission errors without a redirect
-// currently using default form submission behavor (no-JS)
-
-
-/*
-const upload = document.getElementById('upload_form');
-upload.onsubmit = (e) => {
-    e.preventDefault();
-    console.log(e)
-}
-*/
+htmx.config.responseHandling = [
+    { code: ".*", swap: true }
+  ];
 </script>
 

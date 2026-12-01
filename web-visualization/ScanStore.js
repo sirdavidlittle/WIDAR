@@ -5,6 +5,7 @@ const asyncfs = fs.promises
 const AdmZip = require('adm-zip');
 const units = require("./units.mjs");
 const {LRUCache} = require('lru-cache');
+const {ScanException} = require("./ScanStatus");
 
 
 const MAX_SAVE_RETRY = 10;
@@ -80,8 +81,8 @@ class ScanStore {
         return this.scanMeta.values()
     }
 
-    static EXPECTED_SCAN_FILES = ['map.pgm', 'map.yaml', 'wifi_readings.csv', 'session.json']
-    static RETAINED_SCAN_FILES = ['preview.png', 'map.png', 'map.yaml', 'session.json', 'readings.json']
+    static EXPECTED_SCAN_FILES = new Set(['map.pgm', 'map.yaml', 'wifi_readings.csv', 'session.json'])
+    static RETAINED_SCAN_FILES = new Set(['preview.png', 'map.png', 'map.yaml', 'session.json', 'readings.json'])
 
     findUploadedScanEntries(scanZip) {
         let files = scanZip.getEntries();
@@ -114,7 +115,7 @@ class ScanStore {
 
         // Find the first directory that contains every expected file
         let validScanDir = null;
-        const expectedTotal = ScanStore.EXPECTED_SCAN_FILES.length
+        const expectedTotal = ScanStore.EXPECTED_SCAN_FILES.size
         let mostMatches = 0;
         let mostMatchedDir = null
         for (const [dir, fileSet] of filesByDir.entries()) {
@@ -135,30 +136,26 @@ class ScanStore {
         }
 
         if (!validScanDir) {
-            const requiredFiles = new Set(ScanStore.EXPECTED_SCAN_FILES)
-            let errorMessage;
+            const requiredFiles = ScanStore.EXPECTED_SCAN_FILES
             if (mostMatchedDir) {
-
                 const foundFiles = new Set()
                 for (const file of filesByDir.get(mostMatchedDir)) {
                     foundFiles.add(path.posix.basename(file).toLowerCase())
                 }
 
                 const missingFiles = requiredFiles.difference(foundFiles)
-
-                errorMessage = `Failed to Build Scan\n\nERROR missing critical files (${mostMatches}/${expectedTotal})\n You Provided:\n\t* ${[...foundFiles].join("\n\t* ")} \n Still Missing: \n\t* ${[...missingFiles].join("\n\t* ")}`
+                const missingTotal = missingFiles.size
+                throw ScanException.ReasonMissingFiles({missingTotal, expectedTotal, foundFiles, missingFiles})
             } else {
-                errorMessage = `Failed to Build Scan\n\nERROR no files found\n Expected: \n\t* ${[...requiredFiles].join("\n\t* ")}`
+                throw ScanException.ReasonNoFiles(requiredFiles)
             }
-
-            throw new Error(errorMessage);
         }
 
         return files
             .filter(entry =>
                 !entry.isDirectory &&
                 path.posix.dirname(entry.entryName) === validScanDir &&
-                ScanStore.EXPECTED_SCAN_FILES.includes(path.posix.basename(entry.entryName).toLowerCase())
+                ScanStore.EXPECTED_SCAN_FILES.has(path.posix.basename(entry.entryName).toLowerCase())
             )
     }
 
@@ -168,7 +165,7 @@ class ScanStore {
         try {
             scanZip = new AdmZip(archive)
         } catch (e) {
-            throw new Error("Uploaded zip is malformed, try a different archive program (https://www.7-zip.org)")
+            throw ScanException.ReasonBadArchive()
         }
 
         const scanEntries = this.findUploadedScanEntries(scanZip);
@@ -202,9 +199,7 @@ class ScanStore {
             const JSONReadings = await converter.CSVtoObjectArray(CSVReadings);
             scanBuffers.set('readings.json', JSON.stringify(JSONReadings));
 
-
             // save new files
-
 
             for (const retainedFile of ScanStore.RETAINED_SCAN_FILES) {
                 const filePath = path.join(currentScanDir, retainedFile);
@@ -218,17 +213,18 @@ class ScanStore {
         } catch (e) {
             // del failed file
             await this.removeScanFromDisk(scanID);
-            throw e;
+            throw new ScanException(e.cause, e.message);
         } finally {
             for (const buffer of scanBuffers.values()) {
                 buffer.dispose?.()
             }
         }
+
         console.log(`uploaded scan #${scanID}`)
         await this.saveData()
 
         try {
-            this.loadResourceAndCache(scanID, 'readings.json')
+            this.loadResourceAndCache(scanID, 'readings.json') // fire-forget
         } catch (err) {
             console.log(err);
         }
