@@ -45,11 +45,9 @@ links: [
                         <label for="sim_wifi_selector">Network</label>
                         <select class="sim-wifi-selector" id="sim_wifi_selector">
                             <option value="ALL">All Wi-Fi Networks (Peak RSSI)</option>
-                            <optgroup label="By SSID Name" id="wifi_ssid"></optgroup>
-                            <optgroup label="By MAC Address" id="wifi_bssid"></optgroup>
                         </select>
                         <button class="sim sim-reset" onclick="sim_reset_position()">Reset View</button>
-                        <button class="sim sim-toggle" onclick="sim_toggle_label_mode(this)">Show RSSI</button>
+                        <button class="sim sim-toggle" onclick="sim_next_label_mode(this)">Show RSSI</button>
                     </div>
                     <div class="rotation sim-overlay-item">
                         <div class="rotation-circle" id="rotation_circle">
@@ -62,7 +60,7 @@ links: [
                     <span class="sim-overlay-item sim-copyright">WIDAR ® 2026</span>
                 </section>
 
-                <div id="sim_wrapper" <%- it.previewBackground(it.scan.id) %> class="sim-wrapper">
+                <div id="sim_wrapper" style="width:800px;height:600px;" <%- it.previewBackground(it.scan.id) %> class="sim-wrapper">
                 </div>
             </div>
         </div>
@@ -71,7 +69,7 @@ links: [
 
 <script defer src="https://cdnjs.cloudflare.com/ajax/libs/heatmap.js/2.0.1/heatmap.js"></script>
 <!-- local mirror: "/js/lib/heatmap.min.js" -->
-<script defer type="module" src="/js/widar.js"></script>
+<script defer type="module" src="/js/sim/widar.js"></script>
 <script>
     const fullscreenBtn = document.getElementById('fullscreen_request');
     const overlay = document.getElementById('sim_overlay');
@@ -123,18 +121,23 @@ links: [
     }
 
 
-    let labelsUseRssi = true
+    let labelModeIndex = 0
+    let labelModes = [['rssi', 'Show RSSI'], ['score', 'Show Score'], ['hide', 'Hide Labels']]
 
     function sim_toggle_settings() {
         overlay.classList.toggle('hidden');
     }
 
-    function sim_toggle_label_mode(e) {
-        e.textContent = (labelsUseRssi ? 'Show Score' : 'Show RSSI')
-        if (window.set_label_unit) {
-            set_label_unit(labelsUseRssi ? 'rssi' : 'percent')
+    function sim_next_label_mode(e) {
+        let labelMode = labelModes[labelModeIndex]
+        e.classList.remove(labelMode[0]);
+        if (window.set_label_mode) {
+            set_label_mode(labelMode[0]);
         }
-        labelsUseRssi = !labelsUseRssi
+        labelModeIndex = (labelModeIndex + 1) % labelModes.length;
+        labelMode = labelModes[labelModeIndex];
+        e.textContent = labelMode[1];
+        e.classList.add(labelMode[0]);
     }
 
     function sim_save_canvas() {

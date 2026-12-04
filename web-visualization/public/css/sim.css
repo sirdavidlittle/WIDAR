@@ -113,14 +113,27 @@ button.sim {
     cursor: pointer;
 }
 
+
 button.sim-reset {
     background: rgb(38 147 0);
     color: rgb(255, 255, 255);
 }
 
-button.sim-sim-toggle {
+button.sim-reset:hover {
+    background: rgb(48 176 4);
+}
+
+button.sim.sim-toggle {
     background: rgb(59, 130, 246);
     color: rgb(255, 255, 255);
+}
+
+button.sim.sim-toggle.hide:hover {
+    background: rgb(223 59 59);
+}
+
+button.sim.sim-toggle.hide {
+    background: rgb(228, 102, 102);
 }
 
 .sim-wifi-selector {
@@ -146,6 +159,8 @@ button.sim-sim-toggle {
     --rotator-size: 130px;
     --fscreen-border: #4e4e4e;
 }
+
+
 
 .sim-tray .akar-icon {
     height: auto;
@@ -175,6 +190,7 @@ button.sim-sim-toggle {
 }
 
 .sim-overlay {
+    outline: none;
     user-select: none!important;
     box-shadow: inset 0 0 7px 2px #000000b5;
     position: absolute;
