@@ -205,12 +205,14 @@ function events_init() {
         app,
         camera:Camera,
         trigger: null, /* TODO: animated APs */
-        onchange: () => {
-            update_rotation()
-            window.sim_set_rotation_controls((Camera.rotation * 180 / PI) % 360)
-            render();
-        }
+        onchange: oncamerachange
     })
+}
+
+function oncamerachange() {
+    update_rotation()
+    window.sim_set_rotation_controls((Camera.rotation * 180 / PI) % 360)
+    render();
 }
 
 async function graphics_init() {
@@ -313,8 +315,6 @@ function errorDisplay(message) {
 /* RENDERING */
 
 function reset() {
-    textContainer.children.forEach(child => child.rotation = 0)
-
     Camera.rotation = 0
     const fitScale = min(
         mapCanvas.width / mapCanvas.width,
@@ -325,6 +325,7 @@ function reset() {
     Camera.y = (mapCanvas.height - mapCanvas.height * fitScale) / 2;
 
     render();
+    oncamerachange()
 };
 
 
@@ -448,6 +449,8 @@ function applyHeatmapFilter(filterValue = 'ALL') {
 
     textContainer.removeChildren();
     data.forEach(addStrengthLabel);
+
+    oncamerachange()
 
     console.log(`applied heatmap ${filterValue}`);
 }

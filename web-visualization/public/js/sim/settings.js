@@ -38,7 +38,7 @@ export const settings = {
         0x049804, // Excellent - Green
     ].map(separateColorChannels),
     mapBlurEnabled: true,
-    mapBlurPasses: 3,
+    mapBlurPasses: 2,
     mapBlurStrength: .5,
     heatBlur: 0.6,           // blur of heatmap
     background: '#7A7A7A',   // background of texture
